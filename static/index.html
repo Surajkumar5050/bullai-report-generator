@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Bull AI — Equity Research Report Generator</title>
+  <meta name="description" content="Upload any company's financial document and instantly generate a professional Geojit-style equity research PDF report using AI."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300;0,14..32,400;0,14..32,500;0,14..32,600;0,14..32,700;0,14..32,800;0,14..32,900;1,14..32,400&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0 }
+
+    :root {
+      --navy:        #060E1E;
+      --navy2:       #0C1A32;
+      --navy3:       #111F3C;
+      --blue:        #2563EB;
+      --blue-light:  #3B82F6;
+      --blue-glow:   rgba(37,99,235,0.18);
+      --cyan:        #06B6D4;
+      --orange:      #F97316;
+      --orange-dim:  rgba(249,115,22,0.12);
+      --green:       #10B981;
+      --green-dim:   rgba(16,185,129,0.10);
+      --gold:        #F59E0B;
+      --red:         #EF4444;
+      --purple:      #7C3AED;
+      --text:        #F0F4FF;
+      --text-2:      #A8B8D8;
+      --text-3:      #556070;
+      --border:      rgba(255,255,255,0.06);
+      --border-2:    rgba(255,255,255,0.10);
+      --surface:     rgba(12,26,50,0.85);
+      --surface2:    rgba(17,31,60,0.70);
+    }
+
+    html { scroll-behavior: smooth }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--navy);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ─── Background ─────────────────────────────────────────────────────── */
+    .bg-scene {
+      position: fixed; inset: 0; z-index: 0; overflow: hidden;
+      background: linear-gradient(160deg, #030811 0%, #060E1E 40%, #070D1A 100%);
+    }
+    .bg-grid {
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(37,99,235,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(37,99,235,0.04) 1px, transparent 1px);
+      background-size: 60px 60px;
+      mask-image: radial-gradient(ellipse 100% 80% at 50% 0%, black 20%, transparent 80%);
+    }
+    .bg-glow {
+      position: absolute; border-radius: 50%; filter: blur(120px);
+      pointer-events: none; animation: glowDrift 25s ease-in-out infinite;
+    }
+    .bg-glow-1 {
+      width: 700px; height: 700px; top: -200px; left: -200px;
+      background: radial-gradient(circle, rgba(37,99,235,0.10) 0%, transparent 70%);
+    }
+    .bg-glow-2 {
+      width: 500px; height: 500px; bottom: -100px; right: -150px;
+      background: radial-gradient(circle, rgba(249,115,22,0.07) 0%, transparent 70%);
+      animation-delay: -10s; animation-duration: 30s;
+    }
+    .bg-glow-3 {
+      width: 400px; height: 400px; top: 50%; left: 55%;
+      background: radial-gradient(circle, rgba(124,58,237,0.06) 0%, transparent 70%);
+      animation-delay: -18s;
+    }
+    @keyframes glowDrift {
+      0%, 100% { transform: translate(0, 0) scale(1) }
+      33% { transform: translate(50px, -40px) scale(1.08) }
+      66% { transform: translate(-30px, 50px) scale(0.93) }
+    }
+
+    /* ─── Layout ────────────────────────────────────────────────────────── */
+    .page {
+      position: relative; z-index: 10;
+      display: flex; flex-direction: column; align-items: center;
+      min-height: 100vh;
+      padding: 0 20px 100px;
+    }
+
+    /* ─── Topbar ─────────────────────────────────────────────────────────── */
+    .topbar {
+      width: 100%; max-width: 1100px;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 22px 0;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 70px;
+    }
+    .logo {
+      display: flex; align-items: center; gap: 12px;
+      text-decoration: none;
+    }
+    .logo-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      overflow: hidden; flex-shrink: 0;
+      box-shadow: 0 0 0 1px rgba(0,191,255,0.25), 0 8px 24px rgba(0,0,0,0.5);
+    }
+    .logo-icon img { width: 100%; height: 100%; object-fit: cover; display: block }
+    .logo-wordmark {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 19px; font-weight: 700; letter-spacing: -0.5px;
+      color: var(--text);
+    }
+    .logo-wordmark span { color: var(--blue-light) }
+    .topbar-right { display: flex; align-items: center; gap: 16px }
+    .badge-ai {
+      display: flex; align-items: center; gap: 7px;
+      background: rgba(37,99,235,0.08);
+      border: 1px solid rgba(37,99,235,0.20);
+      padding: 6px 14px; border-radius: 100px;
+      font-size: 12px; font-weight: 500; color: var(--text-2);
+      letter-spacing: 0.01em;
+    }
+    .badge-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px rgba(16,185,129,0.6);
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.6;transform:scale(0.85)} }
+
+    /* ─── Hero ───────────────────────────────────────────────────────────── */
+    .hero {
+      text-align: center; width: 100%; max-width: 760px;
+      margin-bottom: 64px;
+    }
+    .hero-tag {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: linear-gradient(135deg, rgba(37,99,235,0.10), rgba(124,58,237,0.08));
+      border: 1px solid rgba(37,99,235,0.18);
+      padding: 6px 16px; border-radius: 100px;
+      font-size: 12px; font-weight: 500; color: #93C5FD;
+      letter-spacing: 0.04em; text-transform: uppercase;
+      margin-bottom: 26px;
+    }
+    .hero-tag svg { width: 12px; height: 12px; fill: #93C5FD; flex-shrink: 0 }
+    h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(34px, 5.5vw, 60px);
+      font-weight: 700; letter-spacing: -2px; line-height: 1.08;
+      margin-bottom: 20px;
+    }
+    .h1-main {
+      display: block;
+      background: linear-gradient(135deg, #E8F0FF 0%, #B8D0FF 60%, #93C5FD 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .h1-accent {
+      display: block;
+      background: linear-gradient(135deg, #F97316 0%, #FB923C 50%, #FBBF24 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero-desc {
+      font-size: 16px; line-height: 1.75; color: var(--text-2);
+      max-width: 560px; margin: 0 auto;
+    }
+    .hero-desc strong { color: var(--text); font-weight: 600 }
+
+    /* ─── Stats Row ──────────────────────────────────────────────────────── */
+    .stats-row {
+      display: flex; align-items: center; justify-content: center;
+      gap: 0; margin-top: 36px;
+    }
+    .stat-item {
+      text-align: center; padding: 0 28px;
+      border-right: 1px solid var(--border);
+    }
+    .stat-item:last-child { border-right: none }
+    .stat-num {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 24px; font-weight: 700; color: var(--text);
+      letter-spacing: -0.5px;
+    }
+    .stat-num span { color: var(--blue-light) }
+    .stat-lbl { font-size: 11px; color: var(--text-3); margin-top: 2px; letter-spacing: 0.03em }
+
+    /* ─── Main Panel ─────────────────────────────────────────────────────── */
+    .panel-wrap {
+      width: 100%; max-width: 1100px;
+      display: grid; grid-template-columns: 1fr 380px; gap: 20px;
+      align-items: start;
+    }
+
+    /* ─── Generator Card ─────────────────────────────────────────────────── */
+    .gen-card {
+      background: var(--surface);
+      border: 1px solid var(--border-2);
+      border-radius: 24px;
+      overflow: hidden;
+      backdrop-filter: blur(32px);
+      -webkit-backdrop-filter: blur(32px);
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.03),
+        0 30px 80px rgba(0,0,0,0.5),
+        inset 0 1px 0 rgba(255,255,255,0.06);
+    }
+    .card-top {
+      background: linear-gradient(135deg, rgba(37,99,235,0.10) 0%, rgba(17,31,60,0.40) 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 22px 28px;
+      display: flex; align-items: center; gap: 14px;
+    }
+    .card-top-icon {
+      width: 44px; height: 44px; border-radius: 13px; flex-shrink: 0;
+      background: linear-gradient(145deg, rgba(37,99,235,0.20), rgba(37,99,235,0.08));
+      border: 1px solid rgba(37,99,235,0.25);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .card-top-icon svg { width: 22px; height: 22px; stroke: #93C5FD; fill: none; stroke-width: 1.8 }
+    .card-top-title { font-size: 15px; font-weight: 700; color: var(--text) }
+    .card-top-sub { font-size: 12px; color: var(--text-2); margin-top: 2px }
+    .card-body { padding: 28px }
+
+    /* ─── Form ───────────────────────────────────────────────────────────── */
+    .field { margin-bottom: 22px }
+    .field-lbl {
+      font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--text-3);
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 10px;
+    }
+    .field-lbl-num {
+      width: 20px; height: 20px; border-radius: 6px; flex-shrink: 0;
+      background: rgba(37,99,235,0.12); border: 1px solid rgba(37,99,235,0.22);
+      color: #93C5FD; font-size: 10px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .input-wrap { position: relative }
+    .input-wrap input {
+      width: 100%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 14px;
+      padding: 14px 16px 14px 46px;
+      color: var(--text); font-family: 'Inter', sans-serif;
+      font-size: 14px; font-weight: 400;
+      outline: none; transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+    }
+    .input-wrap input::placeholder { color: rgba(168,184,216,0.3) }
+    .input-wrap input:focus {
+      border-color: rgba(37,99,235,0.5);
+      background: rgba(37,99,235,0.05);
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.10), inset 0 1px 0 rgba(255,255,255,0.04);
+    }
+    .input-ico {
+      position: absolute; left: 15px; top: 50%; transform: translateY(-50%);
+      pointer-events: none; display: flex; align-items: center;
+    }
+    .input-ico svg { width: 18px; height: 18px; stroke: var(--text-3); fill: none; stroke-width: 1.8 }
+
+    /* ─── Drop Zone ──────────────────────────────────────────────────────── */
+    .drop {
+      position: relative; cursor: pointer;
+      border: 1.5px dashed rgba(255,255,255,0.09);
+      border-radius: 18px;
+      padding: 28px 24px 22px;
+      text-align: center;
+      background: rgba(255,255,255,0.018);
+      transition: border-color 0.25s, background 0.25s, box-shadow 0.25s;
+    }
+    .drop:hover, .drop.over {
+      border-color: rgba(37,99,235,0.45);
+      background: rgba(37,99,235,0.04);
+      box-shadow: 0 0 0 4px rgba(37,99,235,0.06), inset 0 0 40px rgba(37,99,235,0.025);
+    }
+    .drop input[type=file] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+    .drop-ico-wrap {
+      width: 60px; height: 60px; border-radius: 17px; margin: 0 auto 14px;
+      background: rgba(37,99,235,0.08); border: 1px solid rgba(37,99,235,0.15);
+      display: flex; align-items: center; justify-content: center;
+      animation: iconLift 4s ease-in-out infinite;
+    }
+    .drop-ico-wrap svg { width: 28px; height: 28px; stroke: #93C5FD; fill: none; stroke-width: 1.6 }
+    @keyframes iconLift { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-7px)} }
+    .drop-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 4px }
+    .drop-sub { font-size: 12px; color: var(--text-2); margin-bottom: 14px }
+    .fmt-tags { display: flex; justify-content: center; gap: 6px }
+    .fmt-tag {
+      background: rgba(249,115,22,0.09); border: 1px solid rgba(249,115,22,0.20);
+      color: #FB923C; font-size: 10.5px; font-weight: 600;
+      padding: 3px 11px; border-radius: 100px; letter-spacing: 0.06em;
+    }
+
+    /* File picked state */
+    .file-picked {
+      display: none; align-items: center; gap: 12px;
+      background: rgba(16,185,129,0.07); border: 1px solid rgba(16,185,129,0.20);
+      border-radius: 12px; padding: 12px 16px; margin-top: 12px;
+    }
+    .file-picked.show { display: flex }
+    .file-picked-icon {
+      width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0;
+      background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.25);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .file-picked-icon svg { width: 16px; height: 16px; stroke: var(--green); fill: none; stroke-width: 2 }
+    .file-name {
+      font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--green);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;
+    }
+    .file-size { font-size: 11px; color: var(--text-3); flex-shrink: 0 }
+
+    /* ─── Generate Button ────────────────────────────────────────────────── */
+    .btn-generate {
+      width: 100%; padding: 16px;
+      background: linear-gradient(135deg, #1a4fd8 0%, #2563EB 50%, #3B82F6 100%);
+      border: 1px solid rgba(59,130,246,0.35);
+      border-radius: 14px;
+      color: white; font-family: 'Inter', sans-serif;
+      font-size: 15px; font-weight: 600; letter-spacing: 0.01em;
+      cursor: pointer; position: relative; overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: 0 4px 20px rgba(37,99,235,0.30), inset 0 1px 0 rgba(255,255,255,0.15);
+    }
+    .btn-generate::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(135deg, transparent, rgba(255,255,255,0.10));
+      opacity: 0; transition: opacity 0.2s;
+    }
+    .btn-generate:hover:not(:disabled)::after { opacity: 1 }
+    .btn-generate:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(37,99,235,0.45), inset 0 1px 0 rgba(255,255,255,0.15);
+    }
+    .btn-generate:active:not(:disabled) { transform: translateY(0) }
+    .btn-generate:disabled { opacity: 0.45; cursor: not-allowed }
+    .btn-generate-inner { display: flex; align-items: center; justify-content: center; gap: 9px }
+    .btn-generate-inner svg { width: 18px; height: 18px; fill: white; flex-shrink: 0 }
+
+    /* ─── Error ──────────────────────────────────────────────────────────── */
+    .error-box {
+      display: none; align-items: flex-start; gap: 10px;
+      background: rgba(239,68,68,0.07); border: 1px solid rgba(239,68,68,0.18);
+      border-radius: 12px; padding: 14px 16px; margin-top: 16px;
+      font-size: 13px; color: #FCA5A5;
+    }
+    .error-box.show { display: flex }
+    .error-box svg { width: 16px; height: 16px; stroke: #FCA5A5; fill: none; stroke-width: 2; flex-shrink: 0; margin-top: 1px }
+
+    /* ─── Loading State ──────────────────────────────────────────────────── */
+    .loading-state { display: none; padding: 4px 0 16px }
+    .loading-state.show { display: block }
+    .loading-header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px }
+    .spinner {
+      width: 44px; height: 44px; flex-shrink: 0;
+      border-radius: 50%;
+      border: 2.5px solid rgba(37,99,235,0.12);
+      border-top-color: var(--blue-light);
+      border-right-color: rgba(37,99,235,0.35);
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg) } }
+    .loading-title { font-size: 15px; font-weight: 600; color: var(--text) }
+    .loading-sub { font-size: 12px; color: var(--text-2); margin-top: 3px }
+
+    .steps-list { display: flex; flex-direction: column; gap: 8px }
+    .step {
+      display: flex; align-items: center; gap: 14px;
+      padding: 12px 16px; border-radius: 12px;
+      background: rgba(255,255,255,0.018);
+      border: 1px solid rgba(255,255,255,0.05);
+      transition: background 0.3s, border-color 0.3s;
+    }
+    .step.active {
+      background: rgba(37,99,235,0.07);
+      border-color: rgba(37,99,235,0.18);
+    }
+    .step.done {
+      background: rgba(16,185,129,0.05);
+      border-color: rgba(16,185,129,0.15);
+    }
+    .step-ico {
+      width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07);
+      transition: background 0.3s, border-color 0.3s;
+    }
+    .step-ico svg { width: 16px; height: 16px; fill: none; stroke-width: 1.8 }
+    .step.active .step-ico { background: rgba(37,99,235,0.12); border-color: rgba(37,99,235,0.25) }
+    .step.active .step-ico svg { stroke: #93C5FD }
+    .step.done .step-ico { background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.25) }
+    .step.done .step-ico svg { stroke: var(--green) }
+    .step:not(.active):not(.done) .step-ico svg { stroke: var(--text-3) }
+    .step-body { flex: 1 }
+    .step-name { font-size: 13px; font-weight: 600; color: var(--text-3); transition: color 0.3s }
+    .step.active .step-name { color: #93C5FD }
+    .step.done .step-name { color: var(--green) }
+    .step-detail { font-size: 11px; color: rgba(85,96,112,0.7); margin-top: 2px }
+    .step-bar {
+      height: 2px; background: rgba(255,255,255,0.05); border-radius: 1px;
+      margin-top: 7px; overflow: hidden; display: none;
+    }
+    .step.active .step-bar { display: block }
+    .step-bar-fill {
+      height: 100%; background: linear-gradient(90deg, var(--blue), var(--cyan));
+      border-radius: 1px; animation: barFill 10s linear infinite;
+    }
+    @keyframes barFill { 0%{width:2%} 100%{width:98%} }
+
+    /* ─── Success State ──────────────────────────────────────────────────── */
+    .success-state { display: none; text-align: center; padding: 12px 0 8px }
+    .success-state.show { display: block }
+    .success-ring {
+      width: 80px; height: 80px; border-radius: 50%; margin: 0 auto 20px;
+      background: rgba(16,185,129,0.10); border: 1.5px solid rgba(16,185,129,0.30);
+      display: flex; align-items: center; justify-content: center;
+      animation: popIn 0.5s cubic-bezier(0.175,0.885,0.32,1.275);
+    }
+    .success-ring svg { width: 36px; height: 36px; stroke: var(--green); fill: none; stroke-width: 1.8 }
+    @keyframes popIn { from{transform:scale(0.3);opacity:0} to{transform:scale(1);opacity:1} }
+    .success-title { font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; color: var(--green); margin-bottom: 6px }
+    .success-sub { font-size: 13px; color: var(--text-2); margin-bottom: 26px }
+    .btn-download {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 14px 36px;
+      background: linear-gradient(135deg, #059669, #10B981);
+      border: 1px solid rgba(16,185,129,0.30);
+      border-radius: 13px;
+      color: white; font-family: 'Inter', sans-serif;
+      font-size: 14px; font-weight: 600; cursor: pointer;
+      text-decoration: none; transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: 0 4px 20px rgba(16,185,129,0.25);
+    }
+    .btn-download svg { width: 18px; height: 18px; stroke: white; fill: none; stroke-width: 2 }
+    .btn-download:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(16,185,129,0.38) }
+    .btn-reset {
+      display: block; margin: 14px auto 0;
+      background: none; border: 1px solid rgba(255,255,255,0.08);
+      color: var(--text-3); font-family: 'Inter', sans-serif;
+      font-size: 13px; padding: 10px 28px; border-radius: 10px;
+      cursor: pointer; transition: border-color 0.2s, color 0.2s;
+    }
+    .btn-reset:hover { border-color: rgba(255,255,255,0.20); color: var(--text-2) }
+
+    /* ─── Sidebar Panel ──────────────────────────────────────────────────── */
+    .side-col { display: flex; flex-direction: column; gap: 16px }
+
+    /* Info cards */
+    .info-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    }
+    .info-card-title {
+      font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--text-3);
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 16px;
+    }
+    .info-card-title::before {
+      content: ''; display: block; width: 3px; height: 13px;
+      background: var(--orange); border-radius: 2px;
+    }
+
+    /* Feature list */
+    .feat-list { display: flex; flex-direction: column; gap: 10px }
+    .feat-item { display: flex; align-items: flex-start; gap: 12px }
+    .feat-ico {
+      width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .feat-ico svg { width: 16px; height: 16px; fill: none; stroke-width: 1.8 }
+    .feat-ico.blue { background: rgba(37,99,235,0.10); border: 1px solid rgba(37,99,235,0.18) }
+    .feat-ico.blue svg { stroke: #93C5FD }
+    .feat-ico.orange { background: rgba(249,115,22,0.10); border: 1px solid rgba(249,115,22,0.18) }
+    .feat-ico.orange svg { stroke: #FB923C }
+    .feat-ico.green { background: rgba(16,185,129,0.10); border: 1px solid rgba(16,185,129,0.18) }
+    .feat-ico.green svg { stroke: var(--green) }
+    .feat-ico.purple { background: rgba(124,58,237,0.10); border: 1px solid rgba(124,58,237,0.18) }
+    .feat-ico.purple svg { stroke: #A78BFA }
+    .feat-ico.gold { background: rgba(245,158,11,0.10); border: 1px solid rgba(245,158,11,0.18) }
+    .feat-ico.gold svg { stroke: var(--gold) }
+    .feat-text-title { font-size: 13px; font-weight: 600; color: var(--text) }
+    .feat-text-sub { font-size: 11px; color: var(--text-3); margin-top: 2px }
+
+    /* Report preview */
+    .preview-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
+    .preview-page {
+      border-radius: 8px; overflow: hidden; position: relative;
+      background: rgba(12,26,50,0.8); border: 1px solid rgba(255,255,255,0.07);
+      aspect-ratio: 0.707;
+      display: flex; flex-direction: column;
+    }
+    .pp-header { background: linear-gradient(135deg,#1B3A6B,#2D5A9E); padding: 5px 7px; flex-shrink: 0 }
+    .pp-h-eyebrow { font-size: 4.5px; color: #93C5FD; letter-spacing: 0.05em }
+    .pp-h-name { font-size: 7px; font-weight: 700; color: white; margin-top: 1px }
+    .pp-h-sector { font-size: 4px; color: #93C5FD }
+    .pp-accent { height: 1.5px; background: #F97316; flex-shrink: 0 }
+    .pp-body { flex: 1; padding: 5px 7px; display: flex; gap: 4px }
+    .pp-sidebar { width: 36%; display: flex; flex-direction: column; gap: 2px }
+    .pp-main { flex: 1; display: flex; flex-direction: column; gap: 2px }
+    .pp-block { background: rgba(255,255,255,0.04); border-radius: 2px; padding: 2px 3px }
+    .pp-block.navy { background: rgba(27,58,107,0.6) }
+    .pp-line { height: 2.5px; background: rgba(255,255,255,0.07); border-radius: 1px; margin-bottom: 2px }
+    .pp-line.w50 { width: 50% } .pp-line.w70 { width: 70% } .pp-line.w35 { width: 35% }
+    .pp-badge { position: absolute; top: 8px; right: 6px; background: #15803D; border-radius: 2px; font-size: 4px; color: white; padding: 1px 3px; font-weight: 700 }
+    .pp-charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px }
+    .pp-chart { background: rgba(255,255,255,0.04); border-radius: 2px; aspect-ratio: 1.4; border: 1px solid rgba(255,255,255,0.05) }
+    .pp-tbl { background: rgba(255,255,255,0.025); border-radius: 2px; overflow: hidden }
+    .pp-tbl-hdr { height: 5px; background: rgba(27,58,107,0.8) }
+    .pp-tbl-row { height: 3px; margin: 1.5px 2px; background: rgba(255,255,255,0.04); border-radius: 0.5px }
+    .pp-pg-num { position: absolute; bottom: 3px; right: 5px; font-size: 4px; color: rgba(148,163,184,0.35); font-family: 'JetBrains Mono', monospace }
+
+    /* Formats supported */
+    .formats-list { display: flex; flex-wrap: wrap; gap: 7px }
+    .format-chip {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07);
+      padding: 6px 12px; border-radius: 8px;
+      font-size: 12px; color: var(--text-2);
+    }
+    .format-chip svg { width: 13px; height: 13px; fill: none; stroke-width: 1.8 }
+    .format-chip.pdf svg { stroke: #FB923C }
+    .format-chip.csv svg { stroke: var(--green) }
+    .format-chip.txt svg { stroke: #93C5FD }
+
+    /* ─── Footer ─────────────────────────────────────────────────────────── */
+    footer {
+      position: relative; z-index: 10; width: 100%; max-width: 1100px;
+      margin-top: 56px; padding-top: 24px;
+      border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px;
+      font-size: 12px; color: var(--text-3);
+    }
+    footer a { color: var(--text-3); text-decoration: none; transition: color 0.15s }
+    footer a:hover { color: var(--text-2) }
+    .footer-right { display: flex; align-items: center; gap: 16px }
+
+    /* ─── Responsive ────────────────────────────────────────────────────── */
+    @media (max-width: 860px) {
+      .panel-wrap { grid-template-columns: 1fr }
+      .side-col { order: -1 }
+      .stats-row { gap: 0 }
+      .stat-item { padding: 0 18px }
+    }
+    @media (max-width: 540px) {
+      .topbar { margin-bottom: 40px }
+      .hero { margin-bottom: 40px }
+      .stats-row { flex-wrap: wrap }
+      .stat-item { border-right: none; border-bottom: 1px solid var(--border); padding: 12px 20px }
+      .stat-item:last-child { border-bottom: none }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-scene">
+    <div class="bg-grid"></div>
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+    <div class="bg-glow bg-glow-3"></div>
+  </div>
+
+  <div class="page">
+
+    <!-- Topbar -->
+    <nav class="topbar">
+      <a class="logo" href="#">
+        <div class="logo-icon">
+          <img src="/static/bullai_logo.png" alt="Bull AI Logo"/>
+        </div>
+        <span class="logo-wordmark">Bull<span>AI</span></span>
+      </a>
+      <div class="topbar-right">
+        <div class="badge-ai">
+          <div class="badge-dot"></div>
+          Live
+        </div>
+      </div>
+    </nav>
+
+    <!-- Hero -->
+    <div class="hero">
+      <div class="hero-tag">
+        <svg viewBox="0 0 24 24"><path d="M9 19V6l12-3v13M9 19c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm12-3c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2z"/></svg>
+        Equity Research Automation
+      </div>
+      <h1>
+        <span class="h1-main">Institutional-Grade Reports</span>
+        <span class="h1-accent">Generated in Seconds</span>
+      </h1>
+      <p class="hero-desc">
+        Upload any earnings PDF or financial doc — get a <strong>3-page Geojit-style research report</strong>
+        with AI-extracted financials, analyst commentary, and publication-ready charts.
+      </p>
+      <div class="stats-row">
+        <div class="stat-item">
+          <div class="stat-num">3<span>pg</span></div>
+          <div class="stat-lbl">Professional Report</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num"><span>~</span>45<span>s</span></div>
+          <div class="stat-lbl">Generation Time</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">4</div>
+          <div class="stat-lbl">Auto Charts</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">2</div>
+          <div class="stat-lbl">LLM Inference Phases</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Panel -->
+    <div class="panel-wrap">
+
+      <!-- Generator Card -->
+      <div class="gen-card">
+        <div class="card-top">
+          <div class="card-top-icon">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+          </div>
+          <div>
+            <div class="card-top-title">Generate Research Report</div>
+            <div class="card-top-sub">AI extracts financials · writes commentary · builds the PDF</div>
+          </div>
+        </div>
+        <div class="card-body">
+
+          <!-- Form State -->
+          <div id="form-state">
+            <!-- Company Name -->
+            <div class="field">
+              <div class="field-lbl">
+                <div class="field-lbl-num">1</div>
+                Company Name
+              </div>
+              <div class="input-wrap">
+                <div class="input-ico">
+                  <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                </div>
+                <input
+                  type="text"
+                  id="company_name"
+                  placeholder="e.g. ICICI Bank, JSW Energy, Infosys…"
+                  autocomplete="off"
+                />
+              </div>
+            </div>
+
+            <!-- File Upload -->
+            <div class="field">
+              <div class="field-lbl">
+                <div class="field-lbl-num">2</div>
+                Financial Document
+              </div>
+              <div class="drop" id="drop-zone">
+                <input type="file" id="file-input" accept=".pdf,.csv,.txt"/>
+                <div class="drop-ico-wrap" id="drop-icon-wrap">
+                  <svg id="drop-svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                </div>
+                <div class="drop-title">Drop file here or click to browse</div>
+                <div class="drop-sub">Earnings report · Investor presentation · Quarterly results</div>
+                <div class="fmt-tags">
+                  <span class="fmt-tag">PDF</span>
+                  <span class="fmt-tag">CSV</span>
+                  <span class="fmt-tag">TXT</span>
+                </div>
+              </div>
+              <div class="file-picked" id="file-picked">
+                <div class="file-picked-icon">
+                  <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                </div>
+                <span class="file-name" id="file-name"></span>
+                <span class="file-size" id="file-size"></span>
+              </div>
+            </div>
+
+            <!-- Generate Button -->
+            <button class="btn-generate" id="btn-generate" onclick="generate()">
+              <div class="btn-generate-inner">
+                <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                Generate Research Report
+              </div>
+            </button>
+
+            <!-- Error -->
+            <div class="error-box" id="error-box">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              <span id="error-text"></span>
+            </div>
+          </div>
+
+          <!-- Loading State -->
+          <div class="loading-state" id="loading-state">
+            <div class="loading-header">
+              <div class="spinner"></div>
+              <div>
+                <div class="loading-title">Generating your research report…</div>
+                <div class="loading-sub">This usually takes 30–60 seconds. Please keep this tab open.</div>
+              </div>
+            </div>
+            <div class="steps-list" id="steps-list">
+
+              <div class="step" id="step-0">
+                <div class="step-ico">
+                  <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                </div>
+                <div class="step-body">
+                  <div class="step-name">Parsing document</div>
+                  <div class="step-detail">Extracting text from your PDF / CSV / TXT</div>
+                  <div class="step-bar"><div class="step-bar-fill"></div></div>
+                </div>
+              </div>
+
+              <div class="step" id="step-1">
+                <div class="step-ico">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14M15.54 8.46a5 5 0 010 7.07M8.46 8.46a5 5 0 000 7.07"/></svg>
+                </div>
+                <div class="step-body">
+                  <div class="step-name">AI financial extraction</div>
+                  <div class="step-detail">Extracting tables, KPIs & metrics</div>
+                  <div class="step-bar"><div class="step-bar-fill"></div></div>
+                </div>
+              </div>
+
+              <div class="step" id="step-2">
+                <div class="step-ico">
+                  <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                </div>
+                <div class="step-body">
+                  <div class="step-name">Writing analyst commentary</div>
+                  <div class="step-detail">Headline · Highlights · Outlook & Valuation</div>
+                  <div class="step-bar"><div class="step-bar-fill"></div></div>
+                </div>
+              </div>
+
+              <div class="step" id="step-3">
+                <div class="step-ico">
+                  <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                </div>
+                <div class="step-body">
+                  <div class="step-name">Generating charts</div>
+                  <div class="step-detail">Revenue · EBITDA · PAT · Segment trends</div>
+                  <div class="step-bar"><div class="step-bar-fill"></div></div>
+                </div>
+              </div>
+
+              <div class="step" id="step-4">
+                <div class="step-ico">
+                  <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+                </div>
+                <div class="step-body">
+                  <div class="step-name">Building PDF report</div>
+                  <div class="step-detail">Assembling 3-page Geojit-style research note</div>
+                  <div class="step-bar"><div class="step-bar-fill"></div></div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Success State -->
+          <div class="success-state" id="success-state">
+            <div class="success-ring">
+              <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="success-title">Report Ready</div>
+            <p class="success-sub" id="success-sub">Your research report has been generated.</p>
+            <a class="btn-download" id="btn-download" href="#" download>
+              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download PDF Report
+            </a>
+            <button class="btn-reset" onclick="reset()">Generate Another Report</button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <div class="side-col">
+
+        <!-- What gets generated -->
+        <div class="info-card">
+          <div class="info-card-title">What Gets Generated</div>
+          <div class="feat-list">
+            <div class="feat-item">
+              <div class="feat-ico blue">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14M15.54 8.46a5 5 0 010 7.07M8.46 8.46a5 5 0 000 7.07"/></svg>
+              </div>
+              <div>
+                <div class="feat-text-title">AI Extraction (2 Phases)</div>
+                <div class="feat-text-sub">Numbers first, then analyst narrative</div>
+              </div>
+            </div>
+            <div class="feat-item">
+              <div class="feat-ico orange">
+                <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+              </div>
+              <div>
+                <div class="feat-text-title">4 Matplotlib Charts</div>
+                <div class="feat-text-sub">Revenue · EBITDA · PAT · Key Metric</div>
+              </div>
+            </div>
+            <div class="feat-item">
+              <div class="feat-ico green">
+                <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              </div>
+              <div>
+                <div class="feat-text-title">3-Page PDF Report</div>
+                <div class="feat-text-sub">Cover · Charts & Highlights · Financials</div>
+              </div>
+            </div>
+            <div class="feat-item">
+              <div class="feat-ico purple">
+                <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              </div>
+              <div>
+                <div class="feat-text-title">Financial Tables</div>
+                <div class="feat-text-sub">P&L · Balance Sheet · Cashflow · Ratios</div>
+              </div>
+            </div>
+            <div class="feat-item">
+              <div class="feat-ico gold">
+                <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              </div>
+              <div>
+                <div class="feat-text-title">BUY / HOLD / REDUCE</div>
+                <div class="feat-text-sub">AI-inferred rating with target price</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Report Preview -->
+        <div class="info-card">
+          <div class="info-card-title">Report Structure Preview</div>
+          <div class="preview-grid">
+
+            <!-- Page 1 mini -->
+            <div class="preview-page">
+              <div class="pp-header">
+                <div class="pp-h-eyebrow">EQUITY RESEARCH</div>
+                <div class="pp-h-name">Company Ltd.</div>
+                <div class="pp-h-sector">Technology</div>
+              </div>
+              <div class="pp-accent"></div>
+              <span class="pp-badge">BUY</span>
+              <div class="pp-body">
+                <div class="pp-sidebar">
+                  <div class="pp-block navy"><div class="pp-line w50"></div></div>
+                  <div class="pp-block"><div class="pp-line"></div><div class="pp-line w70"></div><div class="pp-line w50"></div></div>
+                  <div class="pp-block navy"><div class="pp-line w50"></div></div>
+                  <div class="pp-block"><div class="pp-line"></div><div class="pp-line w70"></div><div class="pp-line"></div><div class="pp-line w35"></div></div>
+                  <div class="pp-block navy"><div class="pp-line w70"></div></div>
+                  <div class="pp-block"><div class="pp-line"></div><div class="pp-line w70"></div><div class="pp-line"></div></div>
+                </div>
+                <div class="pp-main">
+                  <div class="pp-block"><div class="pp-line w70" style="height:4px;background:rgba(27,58,107,0.5)"></div></div>
+                  <div class="pp-block"><div class="pp-line w70"></div><div class="pp-line"></div></div>
+                  <div class="pp-block"><div class="pp-line w50"></div><div class="pp-line w70"></div><div class="pp-line w35"></div></div>
+                  <div class="pp-tbl"><div class="pp-tbl-hdr"></div><div class="pp-tbl-row"></div><div class="pp-tbl-row"></div><div class="pp-tbl-row"></div></div>
+                  <div class="pp-tbl"><div class="pp-tbl-hdr"></div><div class="pp-tbl-row"></div><div class="pp-tbl-row"></div></div>
+                </div>
+              </div>
+              <div class="pp-pg-num">pg 1</div>
+            </div>
+
+            <!-- Page 2 mini -->
+            <div class="preview-page">
+              <div class="pp-header">
+                <div class="pp-h-eyebrow">EQUITY RESEARCH</div>
+                <div class="pp-h-name">Company Ltd.</div>
+              </div>
+              <div class="pp-accent"></div>
+              <div class="pp-body" style="flex-direction:column;gap:4px">
+                <div class="pp-block" style="padding:3px 4px">
+                  <div class="pp-line w50" style="height:3px;background:rgba(27,58,107,0.5)"></div>
+                  <div class="pp-line w70"></div><div class="pp-line"></div><div class="pp-line w50"></div>
+                </div>
+                <div class="pp-charts-grid">
+                  <div class="pp-chart"></div><div class="pp-chart"></div>
+                  <div class="pp-chart"></div><div class="pp-chart"></div>
+                </div>
+                <div class="pp-tbl"><div class="pp-tbl-hdr"></div><div class="pp-tbl-row"></div><div class="pp-tbl-row"></div><div class="pp-tbl-row"></div></div>
+              </div>
+              <div class="pp-pg-num">pg 2</div>
+            </div>
+
+            <!-- Page 3 mini -->
+            <div class="preview-page">
+              <div class="pp-header">
+                <div class="pp-h-eyebrow">EQUITY RESEARCH</div>
+                <div class="pp-h-name">Company Ltd.</div>
+              </div>
+              <div class="pp-accent"></div>
+              <div class="pp-body" style="flex-direction:column;gap:4px">
+                <div style="font-size:4px;color:rgba(148,163,184,0.5);padding:2px 0">Consolidated Financials</div>
+                <div class="pp-tbl"><div class="pp-tbl-hdr"></div><div class="pp-tbl-row"></div><div class="pp-tbl-row"></div><div class="pp-tbl-row"></div><div class="pp-tbl-row"></div></div>
+                <div class="pp-tbl"><div class="pp-tbl-hdr"></div><div class="pp-tbl-row"></div><div class="pp-tbl-row"></div><div class="pp-tbl-row"></div></div>
+                <div class="pp-tbl"><div class="pp-tbl-hdr"></div><div class="pp-tbl-row"></div><div class="pp-tbl-row"></div></div>
+                <div class="pp-tbl"><div class="pp-tbl-hdr"></div><div class="pp-tbl-row"></div><div class="pp-tbl-row"></div><div class="pp-tbl-row"></div></div>
+              </div>
+              <div class="pp-pg-num">pg 3</div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Supported Formats -->
+        <div class="info-card">
+          <div class="info-card-title">Supported Formats</div>
+          <div class="formats-list">
+            <div class="format-chip pdf">
+              <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              Earnings PDF
+            </div>
+            <div class="format-chip pdf">
+              <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              Investor Presentation
+            </div>
+            <div class="format-chip csv">
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+              CSV / Excel Data
+            </div>
+            <div class="format-chip txt">
+              <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+              Plain Text
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+      <span>Bull AI Financial Report Generator · For educational & research purposes</span>
+      <div class="footer-right">
+        <a href="#">ReportLab PDF</a>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    const dropZone  = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('file-input');
+    const filePicked = document.getElementById('file-picked');
+    const fileNameEl = document.getElementById('file-name');
+    const fileSizeEl = document.getElementById('file-size');
+
+    let selectedFile = null;
+    let downloadUrl  = null;
+
+    dropZone.addEventListener('dragover', e => {
+      e.preventDefault();
+      dropZone.classList.add('over');
+    });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('over'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('over');
+      const f = e.dataTransfer.files[0];
+      if (f) attachFile(f);
+    });
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files[0]) attachFile(fileInput.files[0]);
+    });
+
+    function attachFile(f) {
+      selectedFile = f;
+      fileNameEl.textContent = f.name;
+      fileSizeEl.textContent = formatBytes(f.size);
+      filePicked.classList.add('show');
+      dropZone.style.borderColor = 'rgba(16,185,129,0.35)';
+    }
+
+    function formatBytes(b) {
+      if (b < 1024)       return b + ' B';
+      if (b < 1048576)    return (b / 1024).toFixed(1) + ' KB';
+      return (b / 1048576).toFixed(1) + ' MB';
+    }
+
+    const STEP_DELAYS = [0, 3000, 13000, 23000, 29000];
+    let stepTimers = [];
+
+    const STEP_ICONS = [
+      `<svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:#556070;fill:none;stroke-width:1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`,
+      `<svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:#556070;fill:none;stroke-width:1.8"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14"/></svg>`,
+      `<svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:#556070;fill:none;stroke-width:1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`,
+      `<svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:#556070;fill:none;stroke-width:1.8"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>`,
+      `<svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:#556070;fill:none;stroke-width:1.8"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>`,
+    ];
+
+    const DONE_ICON = `<svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:#10B981;fill:none;stroke-width:2.5"><polyline points="20 6 9 17 4 12"/></svg>`;
+
+    function animateSteps() {
+      STEP_DELAYS.forEach((delay, i) => {
+        const t = setTimeout(() => {
+          if (i > 0) {
+            const prev = document.getElementById(`step-${i - 1}`);
+            prev.classList.remove('active');
+            prev.classList.add('done');
+            prev.querySelector('.step-ico').innerHTML = DONE_ICON;
+          }
+          document.getElementById(`step-${i}`).classList.add('active');
+        }, delay);
+        stepTimers.push(t);
+      });
+    }
+
+    function clearSteps() {
+      stepTimers.forEach(clearTimeout);
+      stepTimers = [];
+      for (let i = 0; i <= 4; i++) {
+        const s = document.getElementById(`step-${i}`);
+        s.classList.remove('active', 'done');
+        s.querySelector('.step-ico').innerHTML = STEP_ICONS[i];
+      }
+    }
+
+    function markAllDone() {
+      clearSteps();
+      for (let i = 0; i <= 4; i++) {
+        const s = document.getElementById(`step-${i}`);
+        s.classList.remove('active');
+        s.classList.add('done');
+        s.querySelector('.step-ico').innerHTML = DONE_ICON;
+      }
+    }
+
+    function showError(msg) {
+      document.getElementById('error-text').textContent = msg;
+      document.getElementById('error-box').classList.add('show');
+    }
+    function hideError() {
+      document.getElementById('error-box').classList.remove('show');
+    }
+
+    async function generate() {
+      const company = document.getElementById('company_name').value.trim();
+      hideError();
+
+      if (!company)    { showError('Please enter a company name.'); return; }
+      if (!selectedFile) { showError('Please upload a financial document.'); return; }
+
+      document.getElementById('form-state').style.display = 'none';
+      document.getElementById('loading-state').classList.add('show');
+      clearSteps();
+      animateSteps();
+
+      try {
+        const fd = new FormData();
+        fd.append('company_name', company);
+        fd.append('file', selectedFile);
+
+        const resp = await fetch('/generate', { method: 'POST', body: fd });
+
+        markAllDone();
+
+        if (!resp.ok) {
+          const err = await resp.json().catch(() => ({ detail: `HTTP ${resp.status}` }));
+          throw new Error(err.detail || `Server error ${resp.status}`);
+        }
+
+        const blob = await resp.blob();
+        downloadUrl = URL.createObjectURL(blob);
+
+        document.getElementById('loading-state').classList.remove('show');
+        document.getElementById('success-state').classList.add('show');
+        document.getElementById('success-sub').textContent =
+          `${company} Research Report — ready to download.`;
+
+        const dl = document.getElementById('btn-download');
+        dl.href     = downloadUrl;
+        dl.download = `${company.replace(/\s+/g, '_')}_Research_Report.pdf`;
+
+      } catch (e) {
+        clearSteps();
+        document.getElementById('loading-state').classList.remove('show');
+        document.getElementById('form-state').style.display = 'block';
+        showError(e.message || 'An unexpected error occurred. Please try again.');
+      }
+    }
+
+    function reset() {
+      if (downloadUrl) { URL.revokeObjectURL(downloadUrl); downloadUrl = null; }
+      selectedFile = null;
+      document.getElementById('company_name').value = '';
+      fileInput.value = '';
+      filePicked.classList.remove('show');
+      dropZone.style.borderColor = '';
+      document.getElementById('success-state').classList.remove('show');
+      document.getElementById('form-state').style.display = 'block';
+      hideError();
+      clearSteps();
+    }
+
+    document.getElementById('company_name').addEventListener('keydown', e => {
+      if (e.key === 'Enter') generate();
+    });
+  </script>
+</body>
+</html>

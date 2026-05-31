@@ -1,0 +1,6 @@
+.env
+__pycache__/
+*.pdf
+*.png
+*.txt
+search_ui.py

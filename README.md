@@ -4,10 +4,25 @@ AI-powered web app that converts raw financial documents (earnings PDFs, investo
 
 ## Quick Start
 
-```bash
-pip install -r requirements.txt
-python main.py
-```
+1. **Clone the repository and install dependencies:**
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+2. **Configure your API Key:**
+   Copy the sample environment file and add your Gemini API Key:
+   ```bash
+   cp .env.example .env
+   ```
+   Open `.env` and configure your API key:
+   ```env
+   GEMINI_API_KEY=your_actual_gemini_api_key_here
+   ```
+
+3. **Run the application:**
+   ```bash
+   python main.py
+   ```
 
 Open [http://localhost:8000](http://localhost:8000).
 
@@ -16,10 +31,10 @@ Open [http://localhost:8000](http://localhost:8000).
 | Layer | Technology |
 |-------|-----------|
 | Backend | FastAPI + Uvicorn |
-| AI Extraction | GPT-4.1 Mini via OpenRouter |
+| AI Extraction | Gemini 2.5 Flash (via OpenAI Client & Gemini API) |
 | PDF Generation | ReportLab (Platypus) |
 | Charts | Matplotlib |
-| Document Parsing | pdfminer.six (PDF), pandas (CSV) |
+| Document Parsing | pypdf / pdfminer.six (PDF), pandas (CSV) |
 | Frontend | Vanilla HTML/CSS/JS |
 
 ## Project Structure
@@ -55,9 +70,16 @@ Open [http://localhost:8000](http://localhost:8000).
 - **CSV** — financial data tables
 - **TXT** — plain text financial summaries
 
-## API Key
+## Configuration & API Key
 
-OpenRouter key is set in `extractor.py`:
+The application utilizes the Gemini API via the OpenAI SDK compatibility layer. The API Key is securely loaded from the `.env` file or environment variables to prevent accidental exposures:
+
+In `.env`:
+```env
+GEMINI_API_KEY=your_gemini_api_key_here
+```
+
+The key is automatically loaded in `extractor.py` and passed to the client:
 ```python
-OPENROUTER_API_KEY = "your-key-here"
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 ```
